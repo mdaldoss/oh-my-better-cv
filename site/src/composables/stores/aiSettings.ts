@@ -16,13 +16,20 @@ export type AiSettings = {
   mode: AiBackendMode;
   provider: AiProvider;
 
+  /**
+   * Opt out of the hosted AI service and use `mode` instead. Signed-in users are
+   * served by the app's own backend by default; this is for people who would
+   * rather spend their own API credits.
+   */
+  useOwnKey: boolean;
+
   // Browser (bring-your-own-key)
   anthropicKey: string;
   anthropicModel: string;
   openrouterKey: string;
   openrouterModel: string;
 
-  // Supabase Edge Function proxy (optional, configured later)
+  // Self-hosted Supabase Edge Function proxy
   supabaseUrl: string;
   supabaseAnonKey: string;
   accessCode: string;
@@ -33,6 +40,7 @@ const STORAGE_KEY = "ohmycv_ai_settings";
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   mode: "browser",
   provider: "anthropic",
+  useOwnKey: false,
   anthropicKey: "",
   anthropicModel: "claude-sonnet-4-6",
   openrouterKey: "",
@@ -71,10 +79,24 @@ export const useAiSettingsStore = defineStore("ai-settings", () => {
   };
 
   /**
-   * Whether the currently selected backend has the minimum config it needs to
-   * actually make a request.
+   * Where a request will actually go, which is not always what `settings.mode`
+   * says: a signed-in user on a deployment with a backend gets the hosted service
+   * unless they have explicitly opted into their own key.
+   */
+  const effectiveMode = computed<AiBackendMode | "cloud">(() => {
+    if (settings.useOwnKey) return settings.mode;
+    if (isCloudEnabled() && useAuthStore().isSignedIn) return "cloud";
+    return settings.mode;
+  });
+
+  /**
+   * Whether a request can be made at all. Signed-in users on the hosted service
+   * need no configuration — without this the tailor page would show them an
+   * "add your API key" banner they have no way to satisfy.
    */
   const isConfigured = computed(() => {
+    if (effectiveMode.value === "cloud") return true;
+
     if (settings.mode === "supabase")
       return Boolean(settings.supabaseUrl && settings.supabaseAnonKey);
 
@@ -83,5 +105,5 @@ export const useAiSettingsStore = defineStore("ai-settings", () => {
       : Boolean(settings.openrouterKey);
   });
 
-  return { settings, loaded, load, save, setSettings, isConfigured };
+  return { settings, loaded, load, save, setSettings, isConfigured, effectiveMode };
 });
