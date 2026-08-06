@@ -2,7 +2,7 @@ import * as localForage from "localforage";
 import { isClient, now } from "@renovamen/utils";
 import type { Db } from "~/composables/supabase";
 import type { Json, ResumeRow } from "~/utils/supabase/database.types";
-import type { ResumeStyles } from "~/composables/stores/style";
+import { mapRowToDbResume } from "./mapping";
 import type {
   DbService,
   DbResume,
@@ -64,18 +64,6 @@ export class SupabaseDbService implements DbService {
     return { client, userId: user.id };
   }
 
-  private _toDbResume(row: ResumeRow): DbResume {
-    return {
-      id: Number(row.client_id),
-      name: row.name,
-      markdown: row.markdown,
-      css: row.css,
-      styles: row.styles as unknown as ResumeStyles,
-      created_at: String(row.client_created_at),
-      updated_at: String(row.client_updated_at)
-    };
-  }
-
   private async _readCache(userId: string): Promise<DbResume[] | null> {
     try {
       return await localForage.getItem<DbResume[]>(this._cacheKey(userId));
@@ -115,7 +103,7 @@ export class SupabaseDbService implements DbService {
       return this._error(error.message);
     }
 
-    const resumes = (data as ResumeRow[]).map((row) => this._toDbResume(row));
+    const resumes = (data as ResumeRow[]).map((row) => mapRowToDbResume(row));
     await this._writeCache(ctx.userId, resumes);
 
     return this._success(resumes);
@@ -136,7 +124,7 @@ export class SupabaseDbService implements DbService {
     if (error) return this._error(error.message);
     if (!data) return this._success(null as unknown as DbResume);
 
-    return this._success(this._toDbResume(data as ResumeRow));
+    return this._success(mapRowToDbResume(data as ResumeRow));
   }
 
   public async update(
@@ -184,7 +172,7 @@ export class SupabaseDbService implements DbService {
     if (error) return this._error(error.message);
     if (!updated) return this._notFoundError(data.id);
 
-    return this._success(this._toDbResume(updated as ResumeRow));
+    return this._success(mapRowToDbResume(updated as ResumeRow));
   }
 
   public async create(data: DbResumeEmpty | DbResume): DbServiceResponse<DbResume> {
@@ -226,7 +214,7 @@ export class SupabaseDbService implements DbService {
     if (error) return this._error(error.message);
     if (!created) return this._error("Could not create the resume.");
 
-    return this._success(this._toDbResume(created as ResumeRow));
+    return this._success(mapRowToDbResume(created as ResumeRow));
   }
 
   public async delete(id: number): DbServiceResponse<DbResume> {
@@ -247,6 +235,6 @@ export class SupabaseDbService implements DbService {
     if (error) return this._error(error.message);
     if (!data) return this._notFoundError(id);
 
-    return this._success(this._toDbResume(data as ResumeRow));
+    return this._success(mapRowToDbResume(data as ResumeRow));
   }
 }

@@ -28,7 +28,7 @@
     "@ohmycv/vue-zoom": "workspace:*",
     "@pinia/nuxt": "^0.5.1",
     "@renovamen/utils": "workspace:*",
-    "@supabase/supabase-js": "^2.112.1",
+    "@supabase/supabase-js": "2.108.0",
     "@types/markdown-it-link-attributes": "^3.0.5",
     "@unocss/nuxt": "^0.61.2",
     "@vite-pwa/nuxt": "^0.9.0",

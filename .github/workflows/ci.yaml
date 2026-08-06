@@ -1,0 +1,65 @@
+name: CI
+
+# Netlify (netlify.toml) is the real deploy target and runs its own build +
+# deploy-preview checks on every push and PR. This workflow only verifies the
+# repo is in a good state — it does not deploy anything.
+#
+# There used to be a parallel GitHub Pages workflow here; it uploaded
+# `site/dist`, which `nuxt generate` has never produced (it writes
+# `site/.output/public`), and its CNAME (site/src/public/CNAME) still points at
+# the upstream project's domain rather than this fork's. Replaced rather than
+# fixed, since Netlify is the only deploy that's actually live.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    env:
+      NODE_VERSION: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages
+        run: pnpm build:pkg
+
+      # Not `pnpm lint`: the repo carries pre-existing lint debt (mostly
+      # shadcn-generated components under site/src/components/ui and a couple
+      # of `any`-typed helpers) that predates this workflow and isn't part of
+      # any one change to clean up as a side effect. Scoping this to the site
+      # gives real coverage without gating on that debt; enabling it repo-wide
+      # is tracked as follow-up work once the existing errors are cleared.
+      - name: Test
+        run: pnpm --filter=site test
+
+      - name: Typecheck
+        run: pnpm --filter=site typecheck
+
+      - name: Build site
+        run: pnpm --filter=site build
+        env:
+          NUXT_PUBLIC_GOOGLE_FONTS_KEY: ${{ secrets.GOOGLE_FONTS_KEY }}
+          NUXT_PUBLIC_SUPABASE_URL: ${{ secrets.NUXT_PUBLIC_SUPABASE_URL }}
+          NUXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NUXT_PUBLIC_SUPABASE_ANON_KEY }}
