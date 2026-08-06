@@ -70,10 +70,11 @@
 
 <script lang="ts" setup>
 import type { OAuthProvider } from "~/composables/stores/auth";
+import type { ButtonVariants } from "~/components/ui/button";
 
 const props = withDefaults(
   defineProps<{
-    variant?: string;
+    variant?: ButtonVariants["variant"];
     hideTrigger?: boolean;
     /** Where to land after signing in. Defaults to the current route. */
     next?: string;

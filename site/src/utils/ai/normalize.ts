@@ -14,7 +14,12 @@ import type {
   ProjectItem,
   SkillGroup
 } from "~/utils/experience/types";
-import type { AnalysisResult, MatchedSkill, MissingSkill, SkillImportance } from "./types";
+import type {
+  AnalysisResult,
+  MatchedSkill,
+  MissingSkill,
+  SkillImportance
+} from "./types";
 
 /**
  * Defensive coercion of model output into the shapes the app renders.

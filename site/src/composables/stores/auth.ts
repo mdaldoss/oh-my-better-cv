@@ -21,15 +21,20 @@ export const useAuthStore = defineStore("auth", () => {
 
   /**
    * Resolves once the initial session lookup has finished. Route middleware awaits
-   * this so a signed-in user isn't bounced to the landing page on a cold load,
+   * `ready()` so a signed-in user isn't bounced to the landing page on a cold load,
    * before `getSession()` has come back.
+   *
+   * This is a plain closure variable, not a ref: a Promise is not serializable by
+   * devalue, and a Pinia setup store tries to serialize every ref/reactive it
+   * returns into the SSR payload. Returning a *function* from the store instead
+   * makes Pinia treat it as an action, which is never serialized — only the
+   * promise it resolves matters, not the promise object itself.
    */
   let resolveReady: () => void;
-  const ready = ref(
-    new Promise<void>((resolve) => {
-      resolveReady = resolve;
-    })
-  );
+  const readyPromise = new Promise<void>((resolve) => {
+    resolveReady = resolve;
+  });
+  const ready = () => readyPromise;
 
   const isSignedIn = computed(() => status.value === "signed-in");
   const isEnabled = computed(() => status.value !== "disabled");
@@ -154,9 +159,7 @@ export const useAuthStore = defineStore("auth", () => {
   };
 
   /** Display label for the account menu. */
-  const label = computed(
-    () => profile.value?.display_name || user.value?.email || ""
-  );
+  const label = computed(() => profile.value?.display_name || user.value?.email || "");
 
   return {
     user,

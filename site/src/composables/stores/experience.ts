@@ -4,7 +4,11 @@ import {
   supabaseExperienceRepo,
   type ExperienceRepo
 } from "~/utils/experience/repo";
-import { emptyProfile, type ExperienceBank, type ExperienceProfile } from "~/utils/experience/types";
+import {
+  emptyProfile,
+  type ExperienceBank,
+  type ExperienceProfile
+} from "~/utils/experience/types";
 
 /**
  * The user's source of truth: everything they've ever done, from which each

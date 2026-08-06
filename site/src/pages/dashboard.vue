@@ -1,6 +1,7 @@
 <template>
   <div id="dashboard-page">
     <SharedHeader />
+    <AuthSyncPrompt />
 
     <div class="workspace max-w-310 mx-auto" flex="~ col" p="x-4 y-8">
       <div class="px-2 space-y-2" md="hstack justify-between">
@@ -45,4 +46,13 @@ const {
 });
 
 onMounted(refresh);
+
+// The list depends on which backend is active (local vs. cloud), so it has to
+// reload whenever the session changes — signing in, signing out, or a sync push
+// landing new resumes in the account.
+const auth = useAuthStore();
+watch(
+  () => auth.status,
+  () => refresh()
+);
 </script>

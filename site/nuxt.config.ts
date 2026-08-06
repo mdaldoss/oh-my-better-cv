@@ -4,7 +4,7 @@ import { i18n } from "./configs/i18n";
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   srcDir: "src/",
-  
+
   devServer: {
     port: 8080,
     host: "0.0.0.0"
@@ -37,7 +37,20 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      googleFontsKey: ""
+      googleFontsKey: "",
+      // Both public by design: the anon key's only claim is `role: anon`, and row
+      // level security is the entire access boundary. Leave empty to run fully
+      // local, with no accounts and no cloud sync.
+      supabaseUrl: "",
+      supabaseAnonKey: ""
+    }
+  },
+
+  nitro: {
+    prerender: {
+      // Nothing links to this page, so the crawler won't find it on its own. It
+      // must exist as static HTML for the OAuth/magic-link redirect to land on.
+      routes: ["/auth/callback"]
     }
   },
 

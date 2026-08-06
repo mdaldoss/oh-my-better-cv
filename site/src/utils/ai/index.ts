@@ -209,7 +209,9 @@ class AiService {
     const s = this.settings;
 
     if (!s.supabaseUrl || !s.supabaseAnonKey)
-      throw new AiError("Sign in, or add a Supabase project URL and anon key in AI Settings.");
+      throw new AiError(
+        "Sign in, or add a Supabase project URL and anon key in AI Settings."
+      );
 
     const url = `${s.supabaseUrl.replace(/\/+$/, "")}/functions/v1/cv-ai`;
 

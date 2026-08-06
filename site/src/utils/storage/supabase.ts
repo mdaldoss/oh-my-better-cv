@@ -1,7 +1,7 @@
 import * as localForage from "localforage";
 import { isClient, now } from "@renovamen/utils";
 import type { Db } from "~/composables/supabase";
-import type { ResumeRow } from "~/utils/supabase/database.types";
+import type { Json, ResumeRow } from "~/utils/supabase/database.types";
 import type { ResumeStyles } from "~/composables/stores/style";
 import type {
   DbService,
@@ -166,12 +166,12 @@ export class SupabaseDbService implements DbService {
     if (newUpdateTime && Number(row.client_updated_at) > Number(data.updated_at ?? 0))
       useToast().staleOverwrite();
 
-    const patch: Record<string, unknown> = { client_updated_at: nextUpdatedAt };
+    const patch: Partial<ResumeRow> = { client_updated_at: nextUpdatedAt };
 
     if (data.name !== undefined) patch.name = data.name;
     if (data.markdown !== undefined) patch.markdown = data.markdown;
     if (data.css !== undefined) patch.css = data.css;
-    if (data.styles !== undefined) patch.styles = data.styles;
+    if (data.styles !== undefined) patch.styles = data.styles as unknown as Json;
 
     const { data: updated, error } = await ctx.client
       .from("resumes")
@@ -202,7 +202,7 @@ export class SupabaseDbService implements DbService {
       name: data.name,
       markdown: data.markdown,
       css: data.css,
-      styles: data.styles as unknown as Record<string, unknown>,
+      styles: data.styles as unknown as Json,
       client_created_at: createdAt,
       client_updated_at: updatedAt
     });

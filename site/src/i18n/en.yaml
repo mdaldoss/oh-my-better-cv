@@ -17,7 +17,7 @@ landing:
     - title: Simple and Powerful
       items: Manage multiple resumes<br>Real-time preview<br>Export to PDF<br>Fully customizable<br>Choose fonts and add icons<br>And <a href="https://github.com/Renovamen/oh-my-cv#features" target="_blank">more features</a>
     - title: Privacy First
-      items: Open source and free<br>All data is saved locally<br>No login or registration needed<br>No user tracking<br>No ads
+      items: Open source and free<br>Works fully offline, no account required<br>Sign in only if you want cloud sync across devices<br>No user tracking<br>No ads
 
 dashboard:
   my_resumes: My Resumes
@@ -96,6 +96,100 @@ notification:
     copied: Copied to clipboard
     copy_failed: Could not copy to clipboard
     error: Something went wrong. Please try again.
+    quota: You've reached your AI usage limit for now. Please try again later.
+  auth:
+    signed_in: Signed in
+    signed_out: Signed out
+    magic_link: Check your inbox for a sign-in link
+    error: Something went wrong signing you in. Please try again.
+  sync:
+    done: "{num} local resumes were added to your account"
+    failed: Couldn't sync your local resumes. You can try again from the dashboard.
+  profile:
+    saved: Your experience profile has been saved
+  storage:
+    error: Something went wrong saving your data. Please try again.
+    offline: You're offline — showing your last saved copy
+    stale: A newer version existed on the server; your change was saved anyway
+
+auth:
+  sign_in: Sign in
+  sign_out: Sign out
+  account: Account
+  menu:
+    profile: My Experience
+  dialog:
+    title: Sign in to Oh My CV
+    desc: Sync your resumes and experience profile across devices. Everything still works without an account.
+    email: "Email address"
+    send: Send link
+    sent: "Check {email} for a sign-in link."
+    or: OR
+    github: Continue with GitHub
+    google: Continue with Google
+    local_note: Signing in only adds cloud sync. Your data stays in this browser too, and nothing here is required to use the editor.
+
+sync:
+  prompt:
+    title: Upload your local resumes?
+    desc: "You have {num} resume(s) saved in this browser. Add them to your account so they follow you across devices?"
+    upload: Upload
+    skip: Not now
+
+profile:
+  title: My Experience
+  subtitle: Your complete career history — every role, project and skill. Tailored CVs are generated from this.
+  import:
+    title: Import your CV
+    hint: Paste or upload your complete CV, with every role, project and skill you've ever had. Nothing is discarded — anything the AI can't structure is kept as-is.
+    placeholder: "Paste your full CV here (Markdown or plain text)…"
+    upload_text: Upload .md / .txt
+    upload_docx: Upload .docx
+    extract: Structure it with AI
+    skip: Save as plain text for now
+    review_note: You'll review and can edit everything the AI extracts before it's saved.
+  review:
+    note: Review what was extracted below. Nothing here was invented — fix anything that's wrong or missing, then save.
+    start_over: Start over
+  sections:
+    personal: Personal details
+    summary: Summary
+    skills: Skills
+    languages: Languages
+    certifications: Certifications
+    experience: Experience
+    education: Education
+    extras: Other sections
+  extras_hint: Content the AI couldn't fit into a section above, kept verbatim so nothing is lost.
+  fields:
+    name: Full name
+    headline: Headline / current title
+    email: Email
+    phone: Phone
+    location: Location
+    link_label: Label
+    category: Category
+    skills_csv: "Comma-separated skills"
+    language: Language
+    level: Level (e.g. C1, Native)
+    issuer: Issuer
+    include: Include by default
+    role: Role
+    organization: Organization
+    current: Current
+    bullets_placeholder: "One achievement per line…"
+    degree: Degree
+    institution: Institution
+    heading: Heading
+  actions:
+    add_link: Add link
+    add_skill_group: Add skill group
+    add_language: Add language
+    add_certification: Add certification
+    add_experience: Add experience
+    add_education: Add education
+    cancel: Cancel
+    save: Save profile
 
 tailor:
   nav: AI Tailor
@@ -114,6 +208,9 @@ tailor:
     save: Save
     clear: Clear
     saved: "Saved {time}"
+    bank_hint: "Using your experience profile ({count} items) as the source for tailoring."
+    bank_edit: Edit experience profile
+    bank_start: "Or build a structured experience profile →"
   job:
     title: Job description
     placeholder: "Paste the job description / advert here…"
@@ -156,5 +253,9 @@ ai:
     mode_browser_hint: Bring your own key, no backend
     mode_supabase: Supabase proxy
     mode_supabase_hint: Key stays server-side
+    use_own_key: Use my own API key instead
+    use_own_key_hint: By default, signed-in users are served by this site's own AI backend at no cost to you. Turn this on to use your own provider key instead.
+    advanced: Advanced / self-hosted
+    advanced_desc: Only needed if you're running your own Supabase backend for this app.
     save: Save
     cancel: Cancel

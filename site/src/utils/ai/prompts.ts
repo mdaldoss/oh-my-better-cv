@@ -120,7 +120,9 @@ Hard rules:
 
 Respond with a single valid JSON object and nothing else (no prose, no code fences).`;
 
-export const buildExtractUser = (rawCv: string): string => `Parse the CV below into JSON with exactly this shape:
+export const buildExtractUser = (
+  rawCv: string
+): string => `Parse the CV below into JSON with exactly this shape:
 
 {
   "personal": {

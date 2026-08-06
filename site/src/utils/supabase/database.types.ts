@@ -11,7 +11,13 @@
  * run the command.)
  */
 
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
 
 type Timestamps = {
   created_at: string;
@@ -118,7 +124,8 @@ type Generated = "id" | "created_at" | "updated_at";
 
 type TableOf<Row, Optional extends keyof Row = never> = {
   Row: Row;
-  Insert: Omit<Row, Generated | Optional> & Partial<Pick<Row, Extract<Generated | Optional, keyof Row>>>;
+  Insert: Omit<Row, Generated | Optional> &
+    Partial<Pick<Row, Extract<Generated | Optional, keyof Row>>>;
   Update: Partial<Row>;
   Relationships: [];
 };
@@ -126,10 +133,23 @@ type TableOf<Row, Optional extends keyof Row = never> = {
 export type Database = {
   public: {
     Tables: {
-      profiles: TableOf<ProfileRow, "display_name" | "locale" | "plan" | "ai_daily_limit" | "ai_monthly_limit" | "onboarded_at">;
+      profiles: TableOf<
+        ProfileRow,
+        | "display_name"
+        | "locale"
+        | "plan"
+        | "ai_daily_limit"
+        | "ai_monthly_limit"
+        | "onboarded_at"
+      >;
       experience_profiles: TableOf<
         ExperienceProfileRow,
-        "name" | "raw_markdown" | "data" | "is_primary" | "extraction_model" | "extracted_at"
+        | "name"
+        | "raw_markdown"
+        | "data"
+        | "is_primary"
+        | "extraction_model"
+        | "extracted_at"
       >;
       resumes: TableOf<ResumeRow, "name" | "markdown" | "css" | "styles" | "deleted_at">;
       job_posts: TableOf<JobPostRow, "title" | "company" | "url" | "raw_text">;
@@ -153,9 +173,18 @@ export type Database = {
       >;
       user_templates: TableOf<
         UserTemplateRow,
-        "name" | "html" | "css" | "styles" | "placeholders" | "source_path" | "preview_path"
+        | "name"
+        | "html"
+        | "css"
+        | "styles"
+        | "placeholders"
+        | "source_path"
+        | "preview_path"
       >;
-      ai_usage: TableOf<AiUsageRow, "model" | "tokens_in" | "tokens_out" | "ok" | "error">;
+      ai_usage: TableOf<
+        AiUsageRow,
+        "model" | "tokens_in" | "tokens_out" | "ok" | "error"
+      >;
     };
     Views: Record<string, never>;
     Functions: {

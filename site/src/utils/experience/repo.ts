@@ -3,7 +3,7 @@ import { isClient } from "@renovamen/utils";
 import { normalizeBank } from "~/utils/ai/normalize";
 import { emptyProfile, type ExperienceProfile } from "./types";
 import type { DbServiceResponse } from "~/utils/storage/db";
-import type { ExperienceProfileRow } from "~/utils/supabase/database.types";
+import type { ExperienceProfileRow, Json } from "~/utils/supabase/database.types";
 
 const STORAGE_KEY = "ohmycv_experience";
 /** The pre-bank master CV, migrated on first load and then left in place. */
@@ -111,23 +111,24 @@ export class SupabaseExperienceRepo implements ExperienceRepo {
 
     if (!client || !user) return fail("You are not signed in.");
 
+    // One primary profile per user, enforced by a partial unique index — so an
+    // upsert on that conflict target is the whole update path. `id` is always
+    // present (as `undefined` on first save) so the object literal has one
+    // consistent shape rather than a union the query builder can't type well.
     const payload = {
+      id: profile.id ?? undefined,
       user_id: user.id,
       name: profile.name,
       raw_markdown: profile.raw_markdown,
-      data: profile.data as unknown as Record<string, unknown> | null,
+      data: profile.data as unknown as Json,
       is_primary: true,
       extraction_model: profile.extraction_model,
       extracted_at: profile.extracted_at
     };
 
-    // One primary profile per user, enforced by a partial unique index — so an
-    // upsert on that conflict target is the whole update path.
     const { data, error } = await client
       .from("experience_profiles")
-      .upsert(profile.id ? { id: profile.id, ...payload } : payload, {
-        onConflict: "id"
-      })
+      .upsert(payload, { onConflict: "id" })
       .select()
       .maybeSingle();
 

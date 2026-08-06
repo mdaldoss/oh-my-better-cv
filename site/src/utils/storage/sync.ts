@@ -1,6 +1,7 @@
 import * as localForage from "localforage";
 import { LocalForageDbService } from "./localForage";
 import type { DbResume } from "./db";
+import type { Json } from "~/utils/supabase/database.types";
 
 export type SyncResult = {
   pushed: number;
@@ -82,7 +83,7 @@ export const pushLocalToCloud = async (): Promise<SyncResult> => {
       name: resume.name,
       markdown: resume.markdown,
       css: resume.css,
-      styles: resume.styles as unknown as Record<string, unknown>,
+      styles: resume.styles as unknown as Json,
       client_created_at: Number(resume.created_at),
       client_updated_at: Number(resume.updated_at)
     }))

@@ -63,6 +63,8 @@
 
       <slot name="tail" />
 
+      <AuthUserMenu />
+
       <SharedToggleDark />
 
       <UiButton
