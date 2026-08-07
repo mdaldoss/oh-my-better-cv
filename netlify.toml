@@ -5,3 +5,8 @@
 [build.environment]
   NODE_VERSION = "20"
   PNPM_VERSION = "9.4.0"
+  # These NUXT_PUBLIC_* values are meant to end up in the built JS bundle (Nuxt's
+  # public runtime config) — that's not a leak, it's how a static site ships a
+  # public anon key. Without this, Netlify's secret scanner flags their own
+  # presence in the build output and fails the deploy.
+  SECRETS_SCAN_OMIT_KEYS = "NUXT_PUBLIC_GOOGLE_FONTS_KEY,NUXT_PUBLIC_SUPABASE_URL,NUXT_PUBLIC_SUPABASE_ANON_KEY"
