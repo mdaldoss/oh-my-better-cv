@@ -47,6 +47,14 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    // Force the plain static preset. Without this, Nitro auto-detects it's
+    // running on Netlify (via the platform's own NETLIFY=true build env var) and
+    // silently swaps in the Netlify-specific preset instead — which writes its
+    // output somewhere other than `.output/public` even though this is `nuxt
+    // generate`. That mismatch is what made `netlify.toml`'s `publish` path not
+    // exist, and it only ever reproduced on Netlify's own build image, never in
+    // a plain local build (which has no NETLIFY env var to trigger detection).
+    preset: "static",
     prerender: {
       // Nothing links to this page, so the crawler won't find it on its own. It
       // must exist as static HTML for the OAuth/magic-link redirect to land on.
