@@ -118,6 +118,7 @@ auth:
   account: Cuenta
   menu:
     profile: Mi Experiencia
+    history: Historial de adaptaciones
   dialog:
     title: Inicia sesión en Oh My CV
     desc: Sincroniza tus currículums y tu perfil de experiencia entre dispositivos. Todo sigue funcionando sin cuenta.
@@ -235,6 +236,11 @@ tailor:
     edit: Abrir en el editor
     tab_preview: Vista previa
     tab_edit: Editar Markdown
+
+history:
+  title: Historial de adaptaciones
+  subtitle: Cada CV que has generado para una oferta, guardado para que lo revises o reutilices.
+  empty: Todavía no has generado ningún CV adaptado.
 
 ai:
   settings:

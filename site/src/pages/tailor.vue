@@ -236,6 +236,8 @@ const { TEMPLATES } = useConstant();
 
 const aiSettings = useAiSettingsStore();
 const experience = useExperienceStore();
+const auth = useAuthStore();
+const history = useHistoryStore();
 
 const cvDraft = ref("");
 const jobDescription = ref("");
@@ -334,6 +336,16 @@ const tailor = async () => {
     );
     tailored.value = result.markdown;
     resultTab.value = "preview";
+
+    // History lives in the cloud only; signed-out users keep working exactly as
+    // before, they just don't get a saved record of this run.
+    if (auth.isSignedIn) {
+      await history.saveRun({
+        jobDescription: jobDescription.value,
+        score: analysis.value?.score ?? null,
+        tailoredMarkdown: result.markdown
+      });
+    }
   } catch (e) {
     handleError(e);
   } finally {

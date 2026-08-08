@@ -118,6 +118,7 @@ auth:
   account: Account
   menu:
     profile: My Experience
+    history: Tailoring History
   dialog:
     title: Sign in to Oh My CV
     desc: Sync your resumes and experience profile across devices. Everything still works without an account.
@@ -235,6 +236,11 @@ tailor:
     edit: Open in editor
     tab_preview: Preview
     tab_edit: Edit Markdown
+
+history:
+  title: Tailoring History
+  subtitle: Every CV you've generated for a job, kept so you can revisit or reuse it.
+  empty: You haven't generated a tailored CV yet.
 
 ai:
   settings:

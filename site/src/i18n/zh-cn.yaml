@@ -118,6 +118,7 @@ auth:
   account: 账户
   menu:
     profile: 我的经历
+    history: 定制历史
   dialog:
     title: 登录 Oh My CV
     desc: 跨设备同步你的简历和经历档案。不登录也可以正常使用所有功能。
@@ -235,6 +236,11 @@ tailor:
     edit: 在编辑器中打开
     tab_preview: 预览
     tab_edit: 编辑 Markdown
+
+history:
+  title: 定制历史
+  subtitle: 你为每个职位生成过的简历都会保存在这里，方便你回顾或重复使用。
+  empty: 你还没有生成过定制简历。
 
 ai:
   settings:

@@ -30,6 +30,11 @@
           {{ $t("dashboard.my_resumes") }}
         </UiDropdownMenuItem>
 
+        <UiDropdownMenuItem :as="NuxtLink" :to="$nuxt.$localePath('/history')">
+          <span i-tabler:history class="text-base mr-1.5" />
+          {{ $t("auth.menu.history") }}
+        </UiDropdownMenuItem>
+
         <UiDropdownMenuSeparator />
 
         <UiDropdownMenuItem @select="signOut">
