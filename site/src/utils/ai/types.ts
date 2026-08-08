@@ -37,10 +37,17 @@ export type TailorResult = {
   markdown: string;
 };
 
+/**
+ * What the request is for. Sent to the Edge Function, which uses it as the quota
+ * bucket and to clamp `maxTokens` server-side.
+ */
+export type CompletionKind = "analyze" | "tailor" | "extract" | "cover_letter";
+
 export type CompletionRequest = {
   system: string;
   user: string;
   /** Ask the provider for a strict JSON object response */
   json: boolean;
   maxTokens: number;
+  kind: CompletionKind;
 };

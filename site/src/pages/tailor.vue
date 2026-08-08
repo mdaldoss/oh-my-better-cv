@@ -43,34 +43,64 @@
                 {{ $t("tailor.master.saved", { time: savedAt }) }}
               </span>
             </div>
-            <p class="mb-2 text-xs text-muted-foreground">
-              {{ $t("tailor.master.hint") }}
-            </p>
 
-            <textarea
-              v-model="cvDraft"
-              :placeholder="$t('tailor.master.placeholder')"
-              class="h-56 w-full resize-y rounded-md border border-input bg-background p-3 font-mono text-xs leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-
-            <div class="mt-2 flex flex-wrap gap-2">
-              <UiButton size="sm" variant="outline" @click="openFile">
-                <span i-tabler:upload mr-1.5 />
-                {{ $t("tailor.master.upload") }}
-              </UiButton>
-              <UiButton size="sm" @click="saveMaster" :disabled="!cvDraft.trim()">
-                <span i-ic:baseline-save mr-1.5 />
-                {{ $t("tailor.master.save") }}
-              </UiButton>
+            <!-- A structured experience profile takes over as the source of truth;
+                 editing it happens on its own page so tailoring always reads the
+                 reviewed version, not a stray edit made here. -->
+            <template v-if="experience.hasBank">
+              <p class="mb-3 text-xs text-muted-foreground">
+                {{ $t("tailor.master.bank_hint", { count: experience.itemCount }) }}
+              </p>
               <UiButton
-                v-if="masterCv.hasContent"
+                :as="NuxtLink"
+                :to="localePath('/profile')"
                 size="sm"
-                variant="ghost"
-                @click="clearMaster"
+                variant="outline"
               >
-                {{ $t("tailor.master.clear") }}
+                <span i-tabler:edit mr-1.5 />
+                {{ $t("tailor.master.bank_edit") }}
               </UiButton>
-            </div>
+            </template>
+
+            <template v-else>
+              <p class="mb-2 text-xs text-muted-foreground">
+                {{ $t("tailor.master.hint") }}
+              </p>
+
+              <textarea
+                v-model="cvDraft"
+                :placeholder="$t('tailor.master.placeholder')"
+                class="h-56 w-full resize-y rounded-md border border-input bg-background p-3 font-mono text-xs leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+
+              <div class="mt-2 flex flex-wrap gap-2">
+                <UiButton size="sm" variant="outline" @click="openFile">
+                  <span i-tabler:upload mr-1.5 />
+                  {{ $t("tailor.master.upload") }}
+                </UiButton>
+                <UiButton size="sm" @click="saveMaster" :disabled="!cvDraft.trim()">
+                  <span i-ic:baseline-save mr-1.5 />
+                  {{ $t("tailor.master.save") }}
+                </UiButton>
+                <UiButton
+                  v-if="experience.hasContent"
+                  size="sm"
+                  variant="ghost"
+                  @click="clearMaster"
+                >
+                  {{ $t("tailor.master.clear") }}
+                </UiButton>
+                <UiButton
+                  :as="NuxtLink"
+                  :to="localePath('/profile')"
+                  size="sm"
+                  variant="ghost"
+                >
+                  <span i-tabler:sparkles mr-1.5 />
+                  {{ $t("tailor.master.bank_start") }}
+                </UiButton>
+              </div>
+            </template>
           </section>
 
           <!-- Job description -->
@@ -196,6 +226,7 @@
 <script lang="ts" setup>
 import { downloadFile, useFileDialog, readFile } from "@renovamen/utils";
 import { aiService, AiError, type AnalysisResult } from "~/utils/ai";
+import { NuxtLink } from "#components";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -204,7 +235,9 @@ const toast = useToast();
 const { TEMPLATES } = useConstant();
 
 const aiSettings = useAiSettingsStore();
-const masterCv = useMasterCvStore();
+const experience = useExperienceStore();
+const auth = useAuthStore();
+const history = useHistoryStore();
 
 const cvDraft = ref("");
 const jobDescription = ref("");
@@ -219,46 +252,53 @@ const tabs = ["preview", "edit"] as const;
 const resultTab = ref<(typeof tabs)[number]>("preview");
 
 onMounted(async () => {
-  await Promise.all([aiSettings.load(), masterCv.load()]);
-  cvDraft.value = masterCv.masterCv.content;
+  await Promise.all([aiSettings.load(), experience.load()]);
+  cvDraft.value = experience.profile.raw_markdown;
 });
+
+/** What actually gets sent to the model: the reviewed bank if there is one. */
+const sourceCv = computed(() =>
+  experience.hasBank ? experience.promptSource : cvDraft.value
+);
 
 const busy = computed(() => loadingAnalyze.value || loadingTailor.value);
 const canRun = computed(
   () =>
     aiSettings.isConfigured &&
-    cvDraft.value.trim().length > 0 &&
+    sourceCv.value.trim().length > 0 &&
     jobDescription.value.trim().length > 0
 );
 
 const savedAt = computed(() => {
-  if (!masterCv.masterCv.updated_at) return "";
-  return new Date(masterCv.masterCv.updated_at).toLocaleString();
+  if (!experience.profile.updated_at) return "";
+  return new Date(experience.profile.updated_at).toLocaleString();
 });
 
-// --- Master CV management ---
+// --- Master CV management (only shown until the user has a structured bank) ---
 const { open: openFile, onChange } = useFileDialog(".md,.markdown,.txt");
 
 onChange(async (file) => {
   const content = await readFile(file);
   cvDraft.value = content;
-  await masterCv.save(content, file.name.replace(/\.[^.]+$/, ""));
+  await experience.saveRaw(content, file.name.replace(/\.[^.]+$/, ""));
   toast.masterCvSaved();
 });
 
 const saveMaster = async () => {
-  await masterCv.save(cvDraft.value);
+  await experience.saveRaw(cvDraft.value);
   toast.masterCvSaved();
 };
 
 const clearMaster = async () => {
-  await masterCv.clear();
+  await experience.clear();
   cvDraft.value = "";
 };
 
 // --- AI actions ---
 const ensureMasterSaved = async () => {
-  if (cvDraft.value !== masterCv.masterCv.content) await masterCv.save(cvDraft.value);
+  if (!experience.hasBank && cvDraft.value !== experience.profile.raw_markdown) {
+    await experience.saveRaw(cvDraft.value);
+  }
 };
 
 const handleError = (e: unknown) => {
@@ -274,7 +314,7 @@ const evaluate = async () => {
 
   try {
     await ensureMasterSaved();
-    analysis.value = await aiService.analyze(cvDraft.value, jobDescription.value);
+    analysis.value = await aiService.analyze(sourceCv.value, jobDescription.value);
   } catch (e) {
     handleError(e);
   } finally {
@@ -290,12 +330,22 @@ const tailor = async () => {
   try {
     await ensureMasterSaved();
     const result = await aiService.tailor(
-      cvDraft.value,
+      sourceCv.value,
       jobDescription.value,
       analysis.value
     );
     tailored.value = result.markdown;
     resultTab.value = "preview";
+
+    // History lives in the cloud only; signed-out users keep working exactly as
+    // before, they just don't get a saved record of this run.
+    if (auth.isSignedIn) {
+      await history.saveRun({
+        jobDescription: jobDescription.value,
+        score: analysis.value?.score ?? null,
+        tailoredMarkdown: result.markdown
+      });
+    }
   } catch (e) {
     handleError(e);
   } finally {
@@ -305,7 +355,7 @@ const tailor = async () => {
 
 // --- Result actions ---
 const fileName = computed(() => {
-  const base = (masterCv.masterCv.name || "tailored-cv").trim().replace(/\s+/g, "_");
+  const base = (experience.profile.name || "tailored-cv").trim().replace(/\s+/g, "_");
   return `${base}_tailored`;
 });
 
@@ -323,7 +373,7 @@ const copyTailored = async () => {
 const openInEditor = async () => {
   const swiss = TEMPLATES.get("swiss")!;
   const data = await storageService.createResume({
-    name: `${masterCv.masterCv.name || "CV"} — Tailored`,
+    name: `${experience.profile.name || "CV"} — Tailored`,
     markdown: tailored.value,
     css: swiss.css,
     styles: swiss.styles

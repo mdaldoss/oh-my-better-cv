@@ -1,6 +1,7 @@
 import { downloadFile } from "@renovamen/utils";
 import type { ValidVersion } from "~/composables/constant";
 import { LocalForageDbService } from "./localForage";
+import { SupabaseDbService } from "./supabase";
 import { setResume, IsValid } from "./utils";
 import { MigrateService } from "./migrate";
 import type {
@@ -12,19 +13,43 @@ import type {
 } from "./db";
 
 const AVAILABLE_SERVICES: Record<string, DbService> = {
-  localForage: new LocalForageDbService()
+  localForage: new LocalForageDbService(),
+  supabase: new SupabaseDbService()
   // TODO: Support PGlite: https://github.com/electric-sql/pglite
 };
 
+export type StorageBackend = keyof typeof AVAILABLE_SERVICES;
+
 export class StorageService {
   private _db: DbService;
+  private _backend: StorageBackend;
   private _version: ValidVersion;
 
-  constructor(service: keyof typeof AVAILABLE_SERVICES) {
+  constructor(service: StorageBackend) {
     const { VERSION } = useConstant();
 
     this._version = VERSION.CURRENT;
+    this._backend = service;
     this._db = AVAILABLE_SERVICES[service];
+  }
+
+  /**
+   * Swap the backing store. Called from the auth store whenever the session
+   * changes — signed out means local IndexedDB, signed in means the cloud.
+   */
+  public setService(service: StorageBackend) {
+    if (!AVAILABLE_SERVICES[service] || service === this._backend) return;
+
+    this._backend = service;
+    this._db = AVAILABLE_SERVICES[service];
+  }
+
+  public get backend() {
+    return this._backend;
+  }
+
+  public get isCloud() {
+    return this._backend === "supabase";
   }
 
   private _createEmptyResume(): DbResumeEmpty {
@@ -38,13 +63,20 @@ export class StorageService {
     };
   }
 
+  /**
+   * Surface a storage failure. Local IndexedDB errors were effectively never seen,
+   * but a cloud write can fail for ordinary reasons (offline, session expired), so
+   * silence is no longer acceptable.
+   */
+  private _fail(context: string, message: string) {
+    console.error(`${context}:`, message);
+    useToast().storageError(message);
+  }
+
   public async getResumes() {
     const { data, error } = await this._db.queryAll();
 
-    if (error) {
-      // TODO: Use toast to show error message
-      console.error("Get resumes error:", error.message);
-    }
+    if (error) this._fail("Get resumes error", error.message);
 
     return data ?? [];
   }
@@ -53,8 +85,7 @@ export class StorageService {
     const { data: updatedData, error } = await this._db.update(data, newUpdateTime);
 
     if (error) {
-      // TODO: Use toast to show error message
-      console.error("Update error:", error.message);
+      this._fail("Update error", error.message);
     } else {
       const toast = useToast();
       toast.save();
@@ -67,8 +98,7 @@ export class StorageService {
     const { data, error } = await this._db.create(resume ?? this._createEmptyResume());
 
     if (error) {
-      // TODO: Use toast to show error message
-      console.error("Create error:", error.message);
+      this._fail("Create error", error.message);
     } else {
       const toast = useToast();
       toast.new();
@@ -81,8 +111,7 @@ export class StorageService {
     const { data, error } = await this._db.delete(id);
 
     if (error) {
-      // TODO: Use toast to show error message
-      console.error("Delete error:", error.message);
+      this._fail("Delete error", error.message);
     } else {
       const toast = useToast();
       toast.delete(data!.name);
@@ -99,11 +128,9 @@ export class StorageService {
     const { data, error } = await this._db.queryById(id);
 
     if (error) {
-      // TODO: Use toast to show error message
-      console.error("Switch error:", error.message);
+      this._fail("Switch error", error.message);
     } else if (!data) {
-      // TODO: Use toast to show error message
-      console.error(`Switch error: Resume ${id} not found.`);
+      this._fail("Switch error", `Resume ${id} not found.`);
     } else {
       await setResume(data!);
 
@@ -120,11 +147,9 @@ export class StorageService {
     const { data, error } = await this._db.queryById(id);
 
     if (error) {
-      // TODO: Use toast to show error message
-      console.error("Duplicate error:", error.message);
+      this._fail("Duplicate error", error.message);
     } else if (!data) {
-      // TODO: Use toast to show error message
-      console.error(`Switch error: Resume ${id} not found.`);
+      this._fail("Duplicate error", `Resume ${id} not found.`);
     } else {
       const { id, updated_at, created_at, ...duplicated } = data!;
 
@@ -134,8 +159,7 @@ export class StorageService {
       });
 
       if (createError) {
-        // TODO: Use toast to show error message
-        console.error("Duplicate error:", createError.message);
+        this._fail("Duplicate error", createError.message);
       } else {
         const toast = useToast();
         toast.duplicate(duplicatedData!.name);
@@ -212,3 +236,10 @@ export const storageService = new StorageService("localForage");
 
 export * from "./db";
 export { IsValid } from "./utils";
+export {
+  countLocalResumes,
+  shouldOfferLocalSync,
+  markLocalSyncOffered,
+  pushLocalToCloud,
+  type SyncResult
+} from "./sync";

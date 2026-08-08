@@ -75,6 +75,52 @@ export const useToast = () => {
     toast.error(message || t("notification.ai.error"));
   };
 
+  const quotaExceeded = () => {
+    toast.error(t("notification.ai.quota"));
+  };
+
+  const signedIn = () => {
+    toast.success(t("notification.auth.signed_in"));
+  };
+
+  const signedOut = () => {
+    toast.info(t("notification.auth.signed_out"));
+  };
+
+  const magicLinkSent = () => {
+    toast.success(t("notification.auth.magic_link"));
+  };
+
+  const authError = (message: string) => {
+    toast.error(message || t("notification.auth.error"));
+  };
+
+  const syncDone = (num: number) => {
+    toast.success(t("notification.sync.done", { num }));
+  };
+
+  const syncFailed = () => {
+    toast.error(t("notification.sync.failed"));
+  };
+
+  const profileSaved = () => {
+    toast.success(t("notification.profile.saved"));
+  };
+
+  const storageError = (message: string) => {
+    toast.error(message || t("notification.storage.error"));
+  };
+
+  /** Reads served from the local cache because the network was unreachable. */
+  const offline = () => {
+    toast.info(t("notification.storage.offline"));
+  };
+
+  /** A newer version existed on the server and we wrote over it anyway. */
+  const staleOverwrite = () => {
+    toast.warning(t("notification.storage.stale"));
+  };
+
   return {
     save,
     switch: onSwitch,
@@ -86,6 +132,17 @@ export const useToast = () => {
     aiSettingsSaved,
     masterCvSaved,
     copied,
-    aiError
+    aiError,
+    quotaExceeded,
+    signedIn,
+    signedOut,
+    magicLinkSent,
+    authError,
+    syncDone,
+    syncFailed,
+    profileSaved,
+    storageError,
+    offline,
+    staleOverwrite
   };
 };

@@ -17,7 +17,7 @@ landing:
     - title: 简单且强大
       items: 创建并管理多份简历<br>实时预览<br>导出为 PDF 格式<br>可定制程度高<br>轻松切换字体和添加图标<br>以及<a href="https://github.com/Renovamen/oh-my-cv#features" target="_blank">更多特性</a>
     - title: 隐私优先
-      items: 开源免费<br>数据保存在本地<br>无需登录或注册<br>没有用户追踪<br>没有广告
+      items: 开源免费<br>完全离线可用，无需账号<br>如需跨设备同步可选择登录<br>没有用户追踪<br>没有广告
 
 dashboard:
   my_resumes: 我的简历
@@ -96,6 +96,101 @@ notification:
     copied: 已复制到剪贴板
     copy_failed: 无法复制到剪贴板
     error: 出错了，请重试。
+    quota: 你的 AI 使用额度已用完，请稍后再试。
+  auth:
+    signed_in: 已登录
+    signed_out: 已退出登录
+    magic_link: 请查收邮箱中的登录链接
+    error: 登录时出错，请重试。
+  sync:
+    done: "已将 {num} 份本地简历添加到你的账户"
+    failed: 本地简历同步失败，可以稍后在控制台重试。
+  profile:
+    saved: 你的经历档案已保存
+  storage:
+    error: 保存数据时出错，请重试。
+    offline: 你当前处于离线状态 — 显示的是最后一次保存的内容
+    stale: 服务器上存在更新的版本；你的更改仍已保存
+
+auth:
+  sign_in: 登录
+  sign_out: 退出登录
+  account: 账户
+  menu:
+    profile: 我的经历
+    history: 定制历史
+  dialog:
+    title: 登录 Oh My CV
+    desc: 跨设备同步你的简历和经历档案。不登录也可以正常使用所有功能。
+    email: "电子邮箱"
+    send: 发送链接
+    sent: "请查收 {email} 中的登录链接。"
+    or: 或
+    github: 使用 GitHub 继续
+    google: 使用 Google 继续
+    local_note: 登录只会额外开启云同步。你的数据仍会保留在本地浏览器中，使用编辑器无需登录。
+
+sync:
+  prompt:
+    title: 上传本地简历？
+    desc: "此浏览器中保存了 {num} 份简历。是否将它们添加到你的账户，以便跨设备同步？"
+    upload: 上传
+    skip: 暂不
+
+profile:
+  title: 我的经历
+  subtitle: 你的完整职业经历——每一份工作、项目和技能。定制简历都基于此生成。
+  import:
+    title: 导入你的简历
+    hint: 粘贴或上传你的完整简历，包含你所有的工作、项目和技能。不会丢弃任何内容——AI 无法结构化的部分会原样保留。
+    placeholder: "在此粘贴完整简历（Markdown 或纯文本）…"
+    upload_text: 上传 .md / .txt
+    upload_docx: 上传 .docx
+    extract: 用 AI 结构化
+    skip: 暂时保存为纯文本
+    review_note: 保存前你可以查看并编辑 AI 提取的所有内容。
+  review:
+    note: 请检查下方提取的内容。这里没有任何内容是虚构的——修正遗漏或错误后保存。
+    start_over: 重新开始
+  sections:
+    personal: 个人信息
+    summary: 概述
+    skills: 技能
+    languages: 语言
+    certifications: 证书
+    experience: 工作经历
+    education: 教育经历
+    extras: 其他内容
+  extras_hint: AI 无法归入以上分类的内容，原样保留，避免遗漏。
+  fields:
+    name: 姓名
+    headline: 头衔 / 当前职位
+    email: 邮箱
+    phone: 电话
+    location: 所在地
+    link_label: 标签
+    category: 分类
+    skills_csv: "技能（用逗号分隔）"
+    language: 语言
+    level: 水平（如 C1、母语）
+    issuer: 颁发机构
+    include: 默认包含
+    role: 职位
+    organization: 公司/组织
+    current: 至今
+    bullets_placeholder: "每行一条成就…"
+    degree: 学位
+    institution: 院校
+    heading: 标题
+  actions:
+    add_link: 添加链接
+    add_skill_group: 添加技能分组
+    add_language: 添加语言
+    add_certification: 添加证书
+    add_experience: 添加工作经历
+    add_education: 添加教育经历
+    cancel: 取消
+    save: 保存档案
 
 tailor:
   nav: AI 定制
@@ -114,6 +209,9 @@ tailor:
     save: 保存
     clear: 清除
     saved: "已保存 {time}"
+    bank_hint: "正在使用你的经历档案（{count} 项）作为定制来源。"
+    bank_edit: 编辑经历档案
+    bank_start: "或创建结构化的经历档案 →"
   job:
     title: 职位描述
     placeholder: "在此粘贴职位描述 / 招聘信息…"
@@ -139,6 +237,11 @@ tailor:
     tab_preview: 预览
     tab_edit: 编辑 Markdown
 
+history:
+  title: 定制历史
+  subtitle: 你为每个职位生成过的简历都会保存在这里，方便你回顾或重复使用。
+  empty: 你还没有生成过定制简历。
+
 ai:
   settings:
     title: AI 设置
@@ -156,5 +259,9 @@ ai:
     mode_browser_hint: 使用自己的密钥，无需后端
     mode_supabase: Supabase 代理
     mode_supabase_hint: 密钥保存在服务端
+    use_own_key: 使用我自己的 API 密钥
+    use_own_key_hint: 默认情况下，登录用户将免费使用本站自带的 AI 服务。开启此项可改用你自己的服务商密钥。
+    advanced: 高级 / 自托管
+    advanced_desc: 仅在你自行搭建了 Supabase 后端时需要。
     save: 保存
     cancel: 取消

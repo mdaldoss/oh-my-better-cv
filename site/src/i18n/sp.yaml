@@ -17,7 +17,7 @@ landing:
     - title: Simple y poderoso
       items: Administra multiples curriculums con <br>Vista previa en tiempo real<br>Exportar a PDF format<br>Completamente configurable<br>Elige fuentes y agrega íconos<br>Y <a href="https://github.com/Renovamen/oh-my-cv#features" target="_blank">más funciones</a>
     - title: Primero tu privacidad
-      items: Open source, libre y gratuito<br>Información guardada en tu equipo<br>No necesita que te registres<br>No realizamos ningún trackeo ni mostramos publicidad<br>No ads
+      items: Open source, libre y gratuito<br>Funciona sin conexión, sin necesidad de cuenta<br>Inicia sesión solo si quieres sincronizar entre dispositivos<br>No realizamos ningún trackeo ni mostramos publicidad<br>No ads
 
 dashboard:
   my_resumes: Mis CVs
@@ -96,6 +96,101 @@ notification:
     copied: Copiado al portapapeles
     copy_failed: No se pudo copiar al portapapeles
     error: Algo salió mal. Inténtalo de nuevo.
+    quota: Has alcanzado tu límite de uso de IA por ahora. Inténtalo más tarde.
+  auth:
+    signed_in: Sesión iniciada
+    signed_out: Sesión cerrada
+    magic_link: Revisa tu correo para el enlace de acceso
+    error: Algo salió mal al iniciar sesión. Inténtalo de nuevo.
+  sync:
+    done: "{num} currículums locales se añadieron a tu cuenta"
+    failed: No se pudieron sincronizar tus currículums locales. Puedes intentarlo de nuevo desde el panel.
+  profile:
+    saved: Tu perfil de experiencia ha sido guardado
+  storage:
+    error: Algo salió mal guardando tus datos. Inténtalo de nuevo.
+    offline: Estás sin conexión — mostrando tu última copia guardada
+    stale: Existía una versión más reciente en el servidor; tu cambio se guardó igualmente
+
+auth:
+  sign_in: Iniciar sesión
+  sign_out: Cerrar sesión
+  account: Cuenta
+  menu:
+    profile: Mi Experiencia
+    history: Historial de adaptaciones
+  dialog:
+    title: Inicia sesión en Oh My CV
+    desc: Sincroniza tus currículums y tu perfil de experiencia entre dispositivos. Todo sigue funcionando sin cuenta.
+    email: "Correo electrónico"
+    send: Enviar enlace
+    sent: "Revisa {email} para el enlace de acceso."
+    or: O
+    github: Continuar con GitHub
+    google: Continuar con Google
+    local_note: Iniciar sesión solo añade sincronización en la nube. Tus datos siguen en este navegador también, y nada aquí es necesario para usar el editor.
+
+sync:
+  prompt:
+    title: ¿Subir tus currículums locales?
+    desc: "Tienes {num} currículum(s) guardado(s) en este navegador. ¿Añadirlos a tu cuenta para que te sigan en todos tus dispositivos?"
+    upload: Subir
+    skip: Ahora no
+
+profile:
+  title: Mi Experiencia
+  subtitle: Tu historial profesional completo — cada puesto, proyecto y habilidad. Los CV adaptados se generan a partir de esto.
+  import:
+    title: Importa tu CV
+    hint: Pega o sube tu CV completo, con cada puesto, proyecto y habilidad que hayas tenido. Nada se descarta; lo que la IA no pueda estructurar se conserva tal cual.
+    placeholder: "Pega aquí tu CV completo (Markdown o texto plano)…"
+    upload_text: Subir .md / .txt
+    upload_docx: Subir .docx
+    extract: Estructurar con IA
+    skip: Guardar como texto plano por ahora
+    review_note: Podrás revisar y editar todo lo que la IA extraiga antes de guardarlo.
+  review:
+    note: Revisa lo extraído a continuación. Nada aquí fue inventado — corrige lo que falte o esté mal, luego guarda.
+    start_over: Empezar de nuevo
+  sections:
+    personal: Datos personales
+    summary: Resumen
+    skills: Habilidades
+    languages: Idiomas
+    certifications: Certificaciones
+    experience: Experiencia
+    education: Educación
+    extras: Otras secciones
+  extras_hint: Contenido que la IA no pudo encajar en una sección anterior, conservado tal cual para no perder nada.
+  fields:
+    name: Nombre completo
+    headline: Titular / puesto actual
+    email: Correo electrónico
+    phone: Teléfono
+    location: Ubicación
+    link_label: Etiqueta
+    category: Categoría
+    skills_csv: "Habilidades separadas por comas"
+    language: Idioma
+    level: Nivel (ej. C1, Nativo)
+    issuer: Emisor
+    include: Incluir por defecto
+    role: Puesto
+    organization: Organización
+    current: Actual
+    bullets_placeholder: "Un logro por línea…"
+    degree: Título
+    institution: Institución
+    heading: Encabezado
+  actions:
+    add_link: Añadir enlace
+    add_skill_group: Añadir grupo de habilidades
+    add_language: Añadir idioma
+    add_certification: Añadir certificación
+    add_experience: Añadir experiencia
+    add_education: Añadir educación
+    cancel: Cancelar
+    save: Guardar perfil
 
 tailor:
   nav: Adaptar con IA
@@ -114,6 +209,9 @@ tailor:
     save: Guardar
     clear: Borrar
     saved: "Guardado {time}"
+    bank_hint: "Usando tu perfil de experiencia ({count} elementos) como fuente para adaptar el CV."
+    bank_edit: Editar perfil de experiencia
+    bank_start: "O crea un perfil de experiencia estructurado →"
   job:
     title: Descripción del puesto
     placeholder: "Pega aquí la descripción / oferta de empleo…"
@@ -139,6 +237,11 @@ tailor:
     tab_preview: Vista previa
     tab_edit: Editar Markdown
 
+history:
+  title: Historial de adaptaciones
+  subtitle: Cada CV que has generado para una oferta, guardado para que lo revises o reutilices.
+  empty: Todavía no has generado ningún CV adaptado.
+
 ai:
   settings:
     title: Configuración de IA
@@ -156,5 +259,9 @@ ai:
     mode_browser_hint: Usa tu propia clave, sin backend
     mode_supabase: Proxy de Supabase
     mode_supabase_hint: La clave queda en el servidor
+    use_own_key: Usar mi propia clave de API
+    use_own_key_hint: Por defecto, los usuarios con sesión iniciada usan el backend de IA de este sitio sin coste. Activa esto para usar tu propia clave de proveedor.
+    advanced: Avanzado / autoalojado
+    advanced_desc: Solo necesario si tienes tu propio backend de Supabase para esta app.
     save: Guardar
     cancel: Cancelar

@@ -34,6 +34,9 @@ export const pwa: ModuleOptions = {
     globPatterns: ["**/*.{js,css,html,otf,ttf,woff2,png,svg}"],
     maximumFileSizeToCacheInBytes: 16000000,
     cleanupOutdatedCaches: true,
+    // The service worker precaches HTML, so without this a stale cached shell can
+    // be served mid-OAuth/magic-link redirect instead of the fresh callback page.
+    navigateFallbackDenylist: [/^\/(?:[a-z]{2}(?:-[a-z]+)?\/)?auth\//],
     runtimeCaching: [
       {
         urlPattern: /^https:\/\/fonts.googleapis.com\/.*/i,

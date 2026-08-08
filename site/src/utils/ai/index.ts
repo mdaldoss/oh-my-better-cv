@@ -3,97 +3,28 @@ import {
   ANALYZE_SYSTEM,
   buildAnalyzeUser,
   TAILOR_SYSTEM,
-  buildTailorUser
+  buildTailorUser,
+  EXTRACT_SYSTEM,
+  buildExtractUser
 } from "./prompts";
-import type {
-  AnalysisResult,
-  CompletionRequest,
-  MatchedSkill,
-  MissingSkill,
-  SkillImportance,
-  TailorResult
-} from "./types";
+import {
+  asString,
+  extractJson,
+  normalizeAnalysis,
+  normalizeBank,
+  stripCodeFence
+} from "./normalize";
+import { AiError, AiQuotaError } from "./errors";
+import type { ExperienceBank } from "~/utils/experience/types";
+import type { AnalysisResult, CompletionRequest, TailorResult } from "./types";
 
 export type { AnalysisResult, MatchedSkill, MissingSkill, TailorResult } from "./types";
+export { AiError, AiQuotaError } from "./errors";
 
 const ANTHROPIC_ENDPOINT = "https://api.anthropic.com/v1/messages";
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 
 type JsonObject = Record<string, unknown>;
-
-/** A user-friendly error thrown by the AI service. */
-export class AiError extends Error {}
-
-const isObject = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null;
-
-const asRecord = (value: unknown): JsonObject => (isObject(value) ? value : {});
-
-const asString = (value: unknown): string =>
-  typeof value === "string" ? value : value == null ? "" : String(value);
-
-const asArray = <T>(value: unknown, map: (item: unknown) => T): T[] =>
-  Array.isArray(value) ? value.map(map).filter(Boolean) : [];
-
-const asImportance = (value: unknown): SkillImportance =>
-  value === "high" || value === "medium" || value === "low" ? value : "medium";
-
-/** Pull the first balanced JSON object out of a string, tolerating stray prose. */
-const extractJson = (text: string): unknown => {
-  const trimmed = text.trim();
-
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    // fall through to brace extraction
-  }
-
-  const start = trimmed.indexOf("{");
-  const end = trimmed.lastIndexOf("}");
-
-  if (start !== -1 && end > start) {
-    try {
-      return JSON.parse(trimmed.slice(start, end + 1));
-    } catch {
-      // fall through
-    }
-  }
-
-  throw new AiError("The AI response was not valid JSON. Please try again.");
-};
-
-/** Remove surrounding ```markdown / ``` fences a model sometimes adds. */
-const stripCodeFence = (text: string): string => {
-  const trimmed = text.trim();
-  const match = trimmed.match(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/);
-  return (match ? match[1] : trimmed).trim();
-};
-
-/** Coerce a raw parsed value into a well-formed AnalysisResult. */
-const normalizeAnalysis = (raw: unknown): AnalysisResult => {
-  const obj = asRecord(raw);
-  const score = Math.max(0, Math.min(100, Math.round(Number(obj.score) || 0)));
-
-  return {
-    score,
-    verdict: asString(obj.verdict),
-    core_points: asArray<string>(obj.core_points, asString),
-    matched: asArray<MatchedSkill>(obj.matched, (item) => {
-      const m = asRecord(item);
-      return { skill: asString(m.skill), evidence: asString(m.evidence) };
-    }).filter((m) => m.skill),
-    missing: asArray<MissingSkill>(obj.missing, (item) => {
-      const m = asRecord(item);
-      return {
-        skill: asString(m.skill),
-        importance: asImportance(m.importance),
-        how_to_address: asString(m.how_to_address)
-      };
-    }).filter((m) => m.skill),
-    keywords: asArray<string>(obj.keywords, asString).filter(Boolean),
-    recommendations: asArray<string>(obj.recommendations, asString).filter(Boolean)
-  };
-};
 
 type ChatMessage = { role: "user" | "assistant" | "system"; content: string };
 
@@ -111,7 +42,8 @@ class AiService {
       system: ANALYZE_SYSTEM,
       user: buildAnalyzeUser(masterCv, jobDescription),
       json: true,
-      maxTokens: 2000
+      maxTokens: 2000,
+      kind: "analyze"
     });
 
     return normalizeAnalysis(extractJson(text));
@@ -127,7 +59,8 @@ class AiService {
       system: TAILOR_SYSTEM,
       user: buildTailorUser(masterCv, jobDescription, analysis),
       json: false,
-      maxTokens: 4000
+      maxTokens: 4000,
+      kind: "tailor"
     });
 
     const markdown = stripCodeFence(text);
@@ -137,10 +70,30 @@ class AiService {
     return { markdown };
   }
 
-  private async _complete(req: CompletionRequest): Promise<string> {
-    const { mode, provider } = this.settings;
+  /**
+   * Turn a complete, free-form CV into the structured experience bank.
+   *
+   * The result is always shown to the user for review before it is trusted —
+   * `normalizeBank` guarantees a usable structure even from imperfect output, but
+   * it cannot guarantee the content is right.
+   */
+  public async extractExperience(rawCv: string): Promise<ExperienceBank> {
+    const text = await this._complete({
+      system: EXTRACT_SYSTEM,
+      user: buildExtractUser(rawCv),
+      json: true,
+      maxTokens: 8000,
+      kind: "extract"
+    });
 
-    if (mode === "supabase") return this._supabase(req);
+    return normalizeBank(extractJson(text));
+  }
+
+  private async _complete(req: CompletionRequest): Promise<string> {
+    const { provider } = this.settings;
+    const mode = useAiSettingsStore().effectiveMode;
+
+    if (mode === "cloud" || mode === "supabase") return this._supabase(req);
     if (provider === "anthropic") return this._anthropic(req);
     return this._openrouter(req);
   }
@@ -221,15 +174,44 @@ class AiService {
   }
 
   /**
-   * Call a Supabase Edge Function proxy that holds the provider key server-side.
-   * The function isn't deployed in the local-only build — this is the seam we
-   * flip on later.
+   * Call the Edge Function that holds the provider key server-side.
+   *
+   * Two ways in. When the user is signed in to the app's own Supabase project we
+   * go through `functions.invoke`, which attaches their session JWT — that is what
+   * lets the function attribute quota and refuse anonymous callers. The manual
+   * fetch below it is the self-hosted path, where someone has pasted their own
+   * project URL and anon key into AI Settings and there is no session.
    */
   private async _supabase(req: CompletionRequest): Promise<string> {
+    const body = {
+      action: "complete",
+      kind: req.kind,
+      provider: this.settings.provider,
+      system: req.system,
+      user: req.user,
+      json: req.json,
+      maxTokens: req.maxTokens
+    };
+
+    const client = useSupabase();
+
+    if (client && useAuthStore().isSignedIn) {
+      const { data, error } = await client.functions.invoke("cv-ai", { body });
+
+      if (error) throw await this._invokeError(error);
+
+      const message = asString((data as JsonObject | null)?.error);
+      if (message) throw new AiError(message);
+
+      return asString((data as JsonObject | null)?.text);
+    }
+
     const s = this.settings;
 
     if (!s.supabaseUrl || !s.supabaseAnonKey)
-      throw new AiError("Add your Supabase project URL and anon key in AI Settings.");
+      throw new AiError(
+        "Sign in, or add a Supabase project URL and anon key in AI Settings."
+      );
 
     const url = `${s.supabaseUrl.replace(/\/+$/, "")}/functions/v1/cv-ai`;
 
@@ -240,23 +222,23 @@ class AiService {
     };
     if (s.accessCode) headers["x-access-code"] = s.accessCode;
 
-    const res = await fetch(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        action: "complete",
-        provider: s.provider,
-        system: req.system,
-        user: req.user,
-        json: req.json,
-        maxTokens: req.maxTokens
-      })
-    });
+    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
 
     if (!res.ok) throw await this._httpError(res, "Supabase");
 
     const data = await res.json();
     return asString(data?.text);
+  }
+
+  /** Unpack a FunctionsHttpError so the user sees the server's reason, not "non-2xx". */
+  private async _invokeError(error: unknown): Promise<AiError> {
+    const context = (error as { context?: Response })?.context;
+
+    if (context instanceof Response) return this._httpError(context, "Supabase");
+
+    return new AiError(
+      error instanceof Error ? error.message : "The AI request failed. Please try again."
+    );
   }
 
   private async _httpError(res: Response, label: string): Promise<AiError> {
@@ -272,6 +254,9 @@ class AiService {
         detail = "";
       }
     }
+
+    if (res.status === 429)
+      return new AiQuotaError(detail || "You've reached your AI usage limit for now.");
 
     if (res.status === 401 || res.status === 403)
       return new AiError(`${label}: authentication failed. Check your API key.`);
